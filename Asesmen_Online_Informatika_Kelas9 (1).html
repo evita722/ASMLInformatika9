@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asesmen Sumatif Lingkup Materi - Informatika Kelas IX</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1a5276;
+    --primary-dark: #0e2f44;
+    --accent: #2980b9;
+    --success: #27ae60;
+    --danger: #c0392b;
+    --warning: #f39c12;
+    --bg: #f4f7fa;
+    --card: #ffffff;
+    --text: #2c3e50;
+    --border: #dfe6e9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  .container { max-width: 920px; margin: 0 auto; padding: 16px; }
+  
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 20px 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .header h1 { font-size: 1.35rem; margin-bottom: 4px; }
+  .header .meta { font-size: 0.9rem; opacity: 0.9; }
+  
+  /* Timer & Status Bar */
+  .status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    padding: 12px 18px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+    position: sticky;
+    top: 8px;
+    z-index: 100;
+  }
+  .timer {
+    font-size: 1.4rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary);
+    background: #eaf2f8;
+    padding: 6px 16px;
+    border-radius: 8px;
+    min-width: 110px;
+    text-align: center;
+  }
+  .timer.warning { color: var(--warning); background: #fef9e7; }
+  .timer.danger { color: var(--danger); background: #fdedec; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.7; } }
+  .progress-info { font-size: 0.9rem; color: #555; }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--primary); }
+  .btn-success { background: var(--success); color: white; }
+  .btn-success:hover { background: #1e8449; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Login / Start Screen */
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .card h2 { font-size: 1.15rem; margin-bottom: 14px; color: var(--primary); }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
+  .form-group input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  .form-group input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+  /* Instructions */
+  .instructions ol { padding-left: 22px; }
+  .instructions li { margin-bottom: 6px; font-size: 0.95rem; }
+
+  /* Question */
+  .question {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+  }
+  .question.answered { border-left: 4px solid var(--success); }
+  .q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+  .q-num {
+    background: var(--primary);
+    color: white;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .q-type {
+    font-size: 0.75rem;
+    background: #eaf2f8;
+    color: var(--primary);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .q-type.pgk { background: #fdebd0; color: #b9770e; }
+  .case-box {
+    background: #f8f9fa;
+    border-left: 4px solid var(--accent);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.92rem;
+    color: #444;
+  }
+  .q-text { font-size: 1rem; margin-bottom: 12px; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .option:hover { background: #f0f7fc; border-color: var(--accent); }
+  .option.selected { background: #e8f4fd; border-color: var(--accent); }
+  .option input { margin-top: 3px; flex-shrink: 0; }
+  .option label { cursor: pointer; flex: 1; font-size: 0.95rem; }
+
+  /* Navigation */
+  .nav-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .nav-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: white;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .nav-btn.answered { background: #d5f5e3; border-color: var(--success); color: #1e8449; }
+  .nav-btn.current { background: var(--primary); color: white; border-color: var(--primary); }
+  .nav-btn:hover { transform: scale(1.05); }
+
+  /* Result */
+  .result-card { text-align: center; }
+  .score-big {
+    font-size: 3.5rem;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1.1;
+  }
+  .score-label { font-size: 1.1rem; color: #666; margin-bottom: 8px; }
+  .result-meta { font-size: 0.95rem; color: #555; margin: 12px 0; }
+  .table-wrap { overflow-x: auto; margin-top: 20px; }
+  table.rekap {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  table.rekap th, table.rekap td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+  }
+  table.rekap th { background: var(--primary); color: white; }
+  table.rekap tr:nth-child(even) { background: #f8f9fa; }
+  .benar { color: var(--success); font-weight: 700; }
+  .salah { color: var(--danger); font-weight: 700; }
+
+  /* Warning overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  .overlay.active { display: flex; }
+  .overlay-box {
+    background: white;
+    padding: 28px 32px;
+    border-radius: 14px;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .overlay-box h3 { color: var(--danger); margin-bottom: 12px; }
+  .overlay-box p { margin-bottom: 18px; font-size: 0.95rem; }
+
+  .hidden { display: none !important; }
+  .footer-note {
+    text-align: center;
+    font-size: 0.8rem;
+    color: #888;
+    margin-top: 24px;
+    padding-bottom: 20px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- START SCREEN -->
+  <div id="startScreen">
+    <div class="header">
+      <h1>Asesmen Sumatif Lingkup Materi</h1>
+      <div class="meta">Mata Pelajaran: Informatika &nbsp;|&nbsp; Kelas IX / Fase D</div>
+      <div class="meta">Materi: Struktur Data, Gerbang Logika, Algoritma, dan Pseudocode</div>
+    </div>
+
+    <div class="card">
+      <h2>Data Peserta Didik</h2>
+      <div class="form-group">
+        <label for="nama">Nama Lengkap</label>
+        <input type="text" id="nama" placeholder="Masukkan nama lengkap" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="nomor">Nomor Peserta / Absen</label>
+        <input type="text" id="nomor" placeholder="Contoh: 15">
+      </div>
+      <div class="form-group">
+        <label for="kelas">Kelas</label>
+        <input type="text" id="kelas" placeholder="Contoh: IX-A">
+      </div>
+    </div>
+
+    <div class="card instructions">
+      <h2>Petunjuk Pengerjaan</h2>
+      <ol>
+        <li>Pastikan nama, nomor peserta, dan kelas telah diisi dengan benar.</li>
+        <li>Asesmen terdiri atas <strong>50 butir soal</strong> (38 PG + 12 PGK).</li>
+        <li>Alokasi waktu: <strong>55 menit</strong> (hitungan mundur).</li>
+        <li>Untuk soal PG pilih <strong>satu</strong> jawaban. Untuk PGK pilih <strong>semua</strong> yang benar.</li>
+        <li>Kerjakan soal yang dianggap paling mudah terlebih dahulu.</li>
+        <li>Asesmen berjalan dalam mode layar penuh. Jangan berpindah tab/aplikasi.</li>
+        <li>Fitur copy-paste dinonaktifkan. Jangan mencoba menyalin soal.</li>
+        <li>Setelah selesai atau waktu habis, hasil akan ditampilkan otomatis.</li>
+      </ol>
+    </div>
+
+    <div style="text-align:center; margin: 24px 0;">
+      <button class="btn btn-primary" id="btnMulai" style="padding:14px 36px; font-size:1.1rem;">
+        Mulai Asesmen
+      </button>
+    </div>
+  </div>
+
+  <!-- EXAM SCREEN -->
+  <div id="examScreen" class="hidden">
+    <div class="status-bar">
+      <div>
+        <div style="font-weight:600; font-size:0.95rem;" id="displayNama">—</div>
+        <div class="progress-info"><span id="answeredCount">0</span>/50 terjawab</div>
+      </div>
+      <div class="timer" id="timer">55:00</div>
+      <div>
+        <button class="btn btn-success" id="btnSelesai">Selesai & Kirim</button>
+      </div>
+    </div>
+
+    <div id="questionArea"></div>
+
+    <div class="nav-bar" id="navBar"></div>
+
+    <div style="text-align:center; margin:16px 0 30px;">
+      <button class="btn btn-primary" id="btnPrev">← Sebelumnya</button>
+      <button class="btn btn-primary" id="btnNext" style="margin-left:10px;">Selanjutnya →</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="resultScreen" class="hidden">
+    <div class="header">
+      <h1>Hasil Asesmen</h1>
+      <div class="meta">Informatika Kelas IX — Struktur Data, Gerbang Logika, Algoritma & Pseudocode</div>
+    </div>
+
+    <div class="card result-card">
+      <div class="score-label">Nilai Akhir</div>
+      <div class="score-big" id="nilaiAkhir">0</div>
+      <div class="result-meta">
+        Skor: <strong id="skorPerolehan">0</strong> / 62 &nbsp;|&nbsp;
+        Status: <strong id="statusTuntas">—</strong>
+      </div>
+      <div class="result-meta" id="infoPeserta"></div>
+      <div id="statusKirim" style="margin-top:10px; font-size:0.9rem; color:#555;"></div>
+      <div style="margin-top:18px; display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+        <button class="btn btn-success" id="btnUnduhExcel">📥 Unduh Hasil (Excel)</button>
+        <button class="btn btn-primary" id="btnKirimSheet" style="display:none;">☁️ Kirim ke Google Sheet</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rekap Jawaban</h2>
+      <div class="table-wrap">
+        <table class="rekap" id="tabelRekap">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Tipe</th>
+              <th>Jawaban Anda</th>
+              <th>Kunci</th>
+              <th>Skor</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Asesmen Sumatif Lingkup Materi Informatika • SMP • Fase D<br>
+    Fitur keamanan: Timer mundur • Deteksi pindah tab • Kunci layar penuh • Blokir copy-paste
+  </div>
+</div>
+
+<!-- Overlays -->
+<div class="overlay" id="tabWarning">
+  <div class="overlay-box">
+    <h3>⚠️ Peringatan!</h3>
+    <p>Anda terdeteksi meninggalkan halaman ujian. Kembali segera ke halaman ini. Pelanggaran berulang dapat mempengaruhi validitas hasil.</p>
+    <button class="btn btn-primary" onclick="document.getElementById('tabWarning').classList.remove('active')">Mengerti</button>
+  </div>
+</div>
+
+<div class="overlay" id="fullscreenPrompt">
+  <div class="overlay-box">
+    <h3>Mode Ujian</h3>
+    <p>Asesmen ini berjalan dalam mode layar penuh untuk menjaga integritas. Klik tombol di bawah untuk melanjutkan.</p>
+    <button class="btn btn-primary" id="btnFullscreen">Masuk Mode Layar Penuh</button>
+  </div>
+</div>
+
+<script>
+// ===================== KONFIGURASI GOOGLE APPS SCRIPT =====================
+// Ganti URL di bawah dengan Web App URL hasil deploy Apps Script Anda.
+// Biarkan string kosong ("") jika belum setup — tombol "Kirim ke Google Sheet" tidak muncul.
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzA3ojKnuem5fK92h3TQK-UEBSARiy4hjJ4AcP-B1KGw-7_IhW6vwf39eKED0gE6R3ZFA/exec";
+// Contoh:
+// const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxx/exec";
+
+// ===================== DATA SOAL & KUNCI =====================
+const KUNCI = {
+  1:"B",2:"B",3:"B",4:["A","B"],5:"B",6:"B",7:"C",8:["A","B"],
+  9:"A",10:"B",11:"B",12:["A","B"],13:"C",14:"B",15:"A",16:["A","B"],
+  17:"A",18:"B",19:"B",20:"D",21:["A","B"],22:"B",23:"C",24:"A",
+  25:"B",26:["A","B"],27:"C",28:"B",29:"A",30:"B",31:["A","B"],32:"B",
+  33:["A","B","E"],34:"A",35:"B",36:"B",37:"B",38:["A","B","D"],39:"B",
+  40:"B",41:"B",42:"C",43:["A","C","E"],44:"D",45:"B",46:"C",47:["A","B"],
+  48:"B",49:"B",50:["A","B","E"]
+};
+
+const PGK = new Set([4,8,12,16,21,26,31,33,38,43,47,50]);
+
+// Soal disederhanakan untuk HTML (teks lengkap ada di dokumen Word)
+// Untuk efisiensi, teks soal utama dimuat di sini
+const SOAL = [
+  {no:1, tipe:"PG", case:"Puskesmas \"Sehat Sejahtera\" menerapkan sistem antrean elektronik untuk pendaftaran vaksinasi. Setiap warga yang datang mengambil nomor antrean melalui mesin, dan petugas memanggil warga sesuai urutan nomor yang paling dulu diambil.", teks:"Struktur data yang paling tepat digunakan untuk menggambarkan sistem antrean warga tersebut adalah ....", opsi:["A. Stack (tumpukan)","B. Queue (antrean)","C. Tree (pohon)","D. Graph (graf)"]},
+  {no:2, tipe:"PG", case:null, teks:"Prinsip kerja struktur data yang diterapkan pada sistem antrean vaksinasi tersebut dikenal dengan istilah ....", opsi:["A. LIFO (Last In First Out)","B. FIFO (First In First Out)","C. Random Access","D. LILO (Last In Last Out)"]},
+  {no:3, tipe:"PG", case:null, teks:"Jika Bu Rina mengambil nomor antrean urutan ke-5 dan Pak Budi mengambil nomor antrean urutan ke-8, maka pernyataan yang tepat adalah ....", opsi:["A. Pak Budi akan dilayani lebih dulu karena datang lebih siang","B. Bu Rina akan dilayani lebih dulu karena nomor antreannya lebih kecil","C. Keduanya dilayani secara bersamaan","D. Petugas akan memanggil nomor secara acak"]},
+  {no:4, tipe:"PGK", case:null, teks:"Operasi dasar yang biasa digunakan pada struktur data antrean (queue) seperti pada sistem tersebut adalah .... (pilih semua yang benar)", opsi:["A. Enqueue, untuk menambahkan data/antrean baru","B. Dequeue, untuk mengeluarkan/melayani data paling depan","C. Push, untuk menambahkan data di posisi paling atas","D. Pop, untuk mengambil data di posisi paling atas","E. Traverse, untuk mengurutkan seluruh data dari besar ke kecil"]},
+  {no:5, tipe:"PG", case:"Rangga sedang mengetik tugas menggunakan aplikasi pengolah kata. Setiap kali ia mengetik kata baru, aplikasi menyimpan perubahan. Ketika menekan Undo (Ctrl+Z), aplikasi membatalkan perubahan paling terakhir terlebih dahulu.", teks:"Struktur data yang digunakan untuk menerapkan fitur Undo tersebut adalah ....", opsi:["A. Queue","B. Stack","C. Array","D. Tree"]},
+  {no:6, tipe:"PG", case:null, teks:"Prinsip kerja struktur data yang mendasari fitur Undo tersebut adalah ....", opsi:["A. FIFO (First In First Out)","B. LIFO (Last In First Out)","C. Random Order","D. Priority Order"]},
+  {no:7, tipe:"PG", case:null, teks:"Rangga mengetik kata \"Halo\", kemudian \"Semua\", kemudian \"Teman\" secara berurutan. Jika ia menekan Undo satu kali, kata yang akan dibatalkan adalah ....", opsi:["A. \"Halo\"","B. \"Semua\"","C. \"Teman\"","D. Ketiga kata sekaligus"]},
+  {no:8, tipe:"PGK", case:null, teks:"Berikut pasangan istilah operasi pada struktur data stack beserta fungsinya. Pilihlah pasangan yang tepat! (pilih semua yang benar)", opsi:["A. Push - menambahkan data ke posisi paling atas tumpukan","B. Pop - mengambil/menghapus data dari posisi paling atas tumpukan","C. Enqueue - menambahkan data ke posisi paling atas tumpukan","D. Peek - menghapus seluruh data dalam tumpukan","E. Dequeue - mengambil data dari posisi paling atas tumpukan"]},
+  {no:9, tipe:"PG", case:"Sebuah aplikasi pemutar musik menyimpan daftar putar (playlist) berisi 5 judul lagu: Lagu1, Lagu2, Lagu3, Lagu4, Lagu5. Pengguna dapat mengakses lagu tertentu langsung berdasarkan nomor urutnya.", teks:"Struktur data yang paling sesuai untuk menyimpan daftar lagu yang urutannya tetap dan dapat diakses berdasarkan nomor urut/indeks adalah ....", opsi:["A. Array","B. Stack","C. Queue","D. Graph"]},
+  {no:10, tipe:"PG", case:null, teks:"Jika data lagu disimpan dalam array dengan indeks dimulai dari 0, maka indeks untuk \"Lagu3\" adalah ....", opsi:["A. 1","B. 2","C. 3","D. 4"]},
+  {no:11, tipe:"PG", case:null, teks:"Kelebihan utama struktur data array dibandingkan struktur data lain untuk kasus playlist di atas adalah ....", opsi:["A. Ukurannya dapat berubah-ubah secara otomatis tanpa batas","B. Data dapat diakses secara langsung (random access) melalui indeksnya sehingga lebih cepat","C. Tidak memerlukan proses pengurutan data","D. Dapat menyimpan data dengan tipe yang selalu berbeda-beda dalam satu larik"]},
+  {no:12, tipe:"PGK", case:null, teks:"Berikut pernyataan mengenai struktur data array. Pilihlah pernyataan yang benar! (pilih semua yang benar)", opsi:["A. Elemen array disimpan pada lokasi memori yang berurutan","B. Ukuran array pada dasarnya bersifat statis/tetap setelah dideklarasikan","C. Array hanya dapat menyimpan satu jenis data yaitu bilangan bulat","D. Menyisipkan data di tengah array tidak memerlukan pergeseran elemen lain","E. Array tidak dapat diakses menggunakan indeks"]},
+  {no:13, tipe:"PG", case:"OSIS SMP Nusantara memiliki struktur organisasi: Ketua OSIS membawahi Wakil Ketua, Wakil Ketua membawahi 4 ketua seksi, dan setiap ketua seksi membawahi beberapa anggota. Digambarkan seperti pohon dengan Ketua OSIS di posisi paling atas.", teks:"Struktur data yang paling tepat menggambarkan struktur organisasi OSIS tersebut adalah ....", opsi:["A. Array","B. Queue","C. Tree (pohon)","D. Stack"]},
+  {no:14, tipe:"PG", case:null, teks:"Dalam istilah struktur data tree, \"Ketua OSIS\" pada struktur organisasi tersebut berkedudukan sebagai ....", opsi:["A. Leaf (daun)","B. Root (akar)","C. Sibling","D. Edge"]},
+  {no:15, tipe:"PG", case:null, teks:"Hubungan antara \"Wakil Ketua\" dan \"Ketua Seksi 1\" dalam struktur tree tersebut disebut ....", opsi:["A. Parent - Child (induk - anak)","B. Root - Leaf","C. Sibling - Sibling","D. Graph - Node"]},
+  {no:16, tipe:"PGK", case:null, teks:"Pilihlah struktur data yang bersifat non-linear (hubungan antar datanya tidak berurutan lurus)! (pilih semua yang benar)", opsi:["A. Tree","B. Graph","C. Array","D. Queue","E. Stack"]},
+  {no:17, tipe:"PG", case:"Sebuah lampu teras rumah dirancang menyala secara otomatis berdasarkan dua sensor: sensor cahaya (S1) bernilai 1 jika hari gelap, dan sensor gerak (S2) bernilai 1 jika ada gerakan. Lampu menyala hanya jika hari gelap DAN ada gerakan secara bersamaan.", teks:"Gerbang logika yang tepat digunakan untuk merancang sistem lampu otomatis tersebut adalah ....", opsi:["A. Gerbang AND","B. Gerbang OR","C. Gerbang NOT","D. Gerbang XOR"]},
+  {no:18, tipe:"PG", case:null, teks:"Simbol gerbang logika AND pada rangkaian digital umumnya digambarkan dengan bentuk ....", opsi:["A. Kurva/setengah lingkaran dengan input melengkung","B. Bentuk huruf D dengan sisi kiri datar sebagai input","C. Segitiga dengan lingkaran kecil di ujung keluaran","D. Persegi panjang biasa tanpa lengkungan"]},
+  {no:19, tipe:"PG", case:null, teks:"Jika saat malam hari (S1 = 1) tidak ada gerakan yang terdeteksi (S2 = 0), maka kondisi lampu tersebut adalah ....", opsi:["A. Menyala, karena hari sudah gelap","B. Tidak menyala, karena salah satu syarat tidak terpenuhi","C. Menyala berkedip","D. Tidak dapat ditentukan"]},
+  {no:20, tipe:"PG", case:null, teks:"Keluaran (output) gerbang AND untuk dua input S1 dan S2 hanya akan bernilai 1 pada kondisi ....", opsi:["A. S1 = 0, S2 = 0","B. S1 = 1, S2 = 0","C. S1 = 0, S2 = 1","D. S1 = 1, S2 = 1"]},
+  {no:21, tipe:"PGK", case:null, teks:"Perhatikan pernyataan tentang gerbang logika AND. Pilihlah pernyataan yang benar! (pilih semua yang benar)", opsi:["A. Output bernilai 1 jika dan hanya jika semua input bernilai 1","B. Gerbang AND memiliki minimal dua input","C. Output gerbang AND selalu bernilai 1 apabila salah satu input bernilai 1","D. Gerbang AND hanya dapat memiliki satu input","E. Output gerbang AND bernilai 0 jika seluruh input bernilai 1"]},
+  {no:22, tipe:"PG", case:"Sistem alarm keamanan ruang laboratorium akan berbunyi apabila salah satu dari dua kondisi terpenuhi: sensor pintu (P) mendeteksi pintu terbuka di luar jam pelajaran, ATAU sensor jendela (J) mendeteksi jendela terbuka di luar jam pelajaran.", teks:"Gerbang logika yang sesuai untuk merancang sistem alarm tersebut adalah ....", opsi:["A. AND","B. OR","C. NOT","D. NAND"]},
+  {no:23, tipe:"PG", case:null, teks:"Ciri utama gerbang logika OR adalah menghasilkan output bernilai 1 apabila ....", opsi:["A. Seluruh input bernilai 1","B. Seluruh input bernilai 0","C. Minimal salah satu input bernilai 1","D. Jumlah input sama dengan jumlah output"]},
+  {no:24, tipe:"PG", case:null, teks:"Jika sensor pintu mendeteksi P = 0 (tertutup) dan sensor jendela mendeteksi J = 1 (terbuka), maka alarm akan ....", opsi:["A. Berbunyi, karena minimal satu sensor mendeteksi kondisi terbuka","B. Tidak berbunyi, karena pintu masih tertutup","C. Berbunyi hanya jika kedua sensor aktif bersamaan","D. Tidak dapat ditentukan"]},
+  {no:25, tipe:"PG", case:null, teks:"Perbedaan mendasar antara gerbang AND dan gerbang OR terletak pada ....", opsi:["A. Jumlah input yang diperbolehkan","B. Syarat nilai input agar output bernilai 1","C. Bentuk simbol gerbang yang identik","D. Jenis arus listrik yang digunakan"]},
+  {no:26, tipe:"PGK", case:null, teks:"Pilihlah kombinasi input P dan J yang menyebabkan alarm BERBUNYI! (pilih semua yang benar)", opsi:["A. P = 1, J = 0","B. P = 0, J = 1","C. P = 0, J = 0","D. Alarm tidak akan pernah berbunyi jika hanya satu sensor yang mendeteksi","E. Alarm hanya berbunyi jika kedua sensor aktif bersamaan"]},
+  {no:27, tipe:"PG", case:"Sistem AC otomatis menggunakan beberapa gerbang logika: NOT untuk membalik status sensor, XOR untuk mendeteksi perbedaan suhu, serta NAND dan NOR sebagai gerbang universal.", teks:"Gerbang logika yang berfungsi membalik nilai input, dari 1 menjadi 0 atau sebaliknya, adalah gerbang ....", opsi:["A. AND","B. OR","C. NOT","D. XOR"]},
+  {no:28, tipe:"PG", case:null, teks:"Gerbang logika yang disebut sebagai gerbang gabungan/universal karena dapat digunakan untuk membentuk semua jenis gerbang dasar lainnya adalah ....", opsi:["A. AND dan OR","B. NAND dan NOR","C. XOR dan XNOR","D. NOT dan AND"]},
+  {no:29, tipe:"PG", case:null, teks:"Gerbang NAND merupakan gabungan dari gerbang ....", opsi:["A. AND yang diikuti gerbang NOT","B. OR yang diikuti gerbang NOT","C. AND yang diikuti gerbang OR","D. NOT yang diikuti gerbang OR"]},
+  {no:30, tipe:"PG", case:null, teks:"Gerbang XOR akan menghasilkan output bernilai 1 apabila ....", opsi:["A. Kedua input bernilai sama (0,0 atau 1,1)","B. Kedua input bernilai berbeda (0,1 atau 1,0)","C. Kedua input bernilai 1","D. Kedua input bernilai 0"]},
+  {no:31, tipe:"PGK", case:null, teks:"Jika suhu target dan suhu aktual dibandingkan menggunakan gerbang XOR, kondisi manakah yang menghasilkan output 1 (ada perbedaan)? (pilih semua yang benar)", opsi:["A. Suhu target sesuai (1), suhu aktual tidak sesuai (0)","B. Suhu target tidak sesuai (0), suhu aktual sesuai (1)","C. Suhu target sesuai (1), suhu aktual sesuai (1)","D. Suhu target tidak sesuai (0), suhu aktual tidak sesuai (0)"]},
+  {no:32, tipe:"PG", case:null, teks:"Tabel kebenaran gerbang NOR: A=0,B=0 → Output=? ; A=0,B=1 → 0 ; A=1,B=0 → 0 ; A=1,B=1 → 0. Nilai output yang tepat untuk \"?\" adalah ....", opsi:["A. 0","B. 1","C. Tidak tentu","D. Tergantung gerbang lain"]},
+  {no:33, tipe:"PGK", case:null, teks:"Pilihlah pernyataan yang BENAR tentang gerbang logika! (pilih semua yang benar)", opsi:["A. Gerbang NOT hanya memiliki satu input","B. Gerbang NAND merupakan kebalikan (invers) dari gerbang AND","C. Gerbang OR akan menghasilkan output 0 apabila salah satu input bernilai 1","D. Gerbang NOR akan menghasilkan output 1 apabila salah satu input bernilai 1","E. Gerbang XOR menghasilkan output 0 jika kedua inputnya bernilai sama"]},
+  {no:34, tipe:"PG", case:"Bu Sari ingin membuat program menghitung nilai rata-rata 3 siswa. Ia menyusun langkah: (1) masukkan nilai; (2) jumlahkan; (3) bagi 3; (4) tampilkan hasil.", teks:"Langkah-langkah logis dan sistematis yang disusun Bu Sari untuk menyelesaikan suatu masalah disebut ....", opsi:["A. Algoritma","B. Pseudocode","C. Flowchart","D. Program"]},
+  {no:35, tipe:"PG", case:null, teks:"Fungsi utama algoritma dalam pemecahan suatu masalah adalah ....", opsi:["A. Menjadi tampilan akhir dari sebuah program","B. Memberikan urutan langkah yang logis dan sistematis untuk menyelesaikan masalah","C. Menggantikan kebutuhan menulis kode program","D. Menentukan jenis bahasa pemrograman yang digunakan"]},
+  {no:36, tipe:"PG", case:null, teks:"Ciri algoritma yang baik yang tampak pada langkah-langkah Bu Sari di atas adalah memiliki ....", opsi:["A. Langkah yang tidak terbatas jumlahnya","B. Urutan langkah yang jelas dan berhingga (pasti berakhir)","C. Langkah yang boleh diacak urutannya","D. Hasil yang berbeda-beda setiap kali dijalankan dengan input yang sama"]},
+  {no:37, tipe:"PG", case:null, teks:"Jika nilai tiga siswa berturut-turut adalah 80, 90, dan 100, maka hasil akhir algoritma tersebut adalah ....", opsi:["A. 85","B. 90","C. 95","D. 270"]},
+  {no:38, tipe:"PGK", case:null, teks:"Pilihlah pernyataan yang benar tentang algoritma! (pilih semua yang benar)", opsi:["A. Algoritma harus memiliki titik akhir (berhenti setelah langkah tertentu)","B. Setiap langkah algoritma harus jelas dan tidak menimbulkan makna ganda","C. Algoritma hanya dapat ditulis menggunakan satu bahasa pemrograman tertentu","D. Algoritma yang sama dapat dituliskan dalam berbagai bentuk (kalimat deskriptif, pseudocode, flowchart)","E. Algoritma tidak memerlukan urutan langkah yang pasti"]},
+  {no:39, tipe:"PG", case:"Pseudocode mesin ATM sederhana untuk penarikan tunai dengan struktur JIKA ... MAKA ... SELAIN ITU.", teks:"Bentuk penulisan algoritma yang menggunakan kata/kalimat mirip bahasa pemrograman namun tidak terikat aturan baku bahasa tertentu disebut ....", opsi:["A. Flowchart","B. Pseudocode","C. Diagram alir","D. Source code"]},
+  {no:40, tipe:"PG", case:null, teks:"Salah satu kegunaan utama pseudocode dalam pengembangan program adalah ....", opsi:["A. Menggantikan kebutuhan menguji program","B. Memudahkan programmer merancang logika program sebelum menulis kode sesungguhnya","C. Menjadi bahasa pemrograman resmi yang dapat langsung dijalankan komputer","D. Menghilangkan kebutuhan akan algoritma"]},
+  {no:41, tipe:"PG", case:null, teks:"Jika jumlah_saldo = Rp500.000 dan jumlah_tarik = Rp600.000, maka output yang akan ditampilkan sistem ATM tersebut adalah ....", opsi:["A. \"Transaksi berhasil\", saldo_akhir = -Rp100.000","B. \"Saldo tidak mencukupi\"","C. \"Transaksi berhasil\", saldo_akhir = Rp500.000","D. Tidak ada output yang ditampilkan"]},
+  {no:42, tipe:"PG", case:null, teks:"Struktur kontrol yang digunakan pada baris \"JIKA ... MAKA ... SELAIN ITU\" merupakan struktur ....", opsi:["A. Sekuensial (berurutan)","B. Perulangan (looping)","C. Percabangan/pemilihan (branching)","D. Rekursif"]},
+  {no:43, tipe:"PGK", case:null, teks:"Pilihlah pernyataan yang tepat tentang pseudocode! (pilih semua yang benar)", opsi:["A. Pseudocode mempermudah komunikasi logika program antarprogrammer tanpa terikat sintaks bahasa tertentu","B. Pseudocode dapat langsung dieksekusi oleh komputer tanpa diterjemahkan lebih dulu","C. Pseudocode ditulis menggunakan campuran bahasa sehari-hari dan struktur mirip bahasa pemrograman","D. Pseudocode wajib menggunakan simbol-simbol gambar seperti pada flowchart","E. Pseudocode dapat digunakan sebagai jembatan sebelum algoritma diterjemahkan ke kode program"]},
+  {no:44, tipe:"PG", case:"Siswa diminta membuat algoritma menentukan bilangan terbesar di antara dua bilangan A dan B dalam bentuk pseudocode.", teks:"Berikut ini yang termasuk cara penulisan algoritma, KECUALI ....", opsi:["A. Kalimat deskriptif (narasi)","B. Pseudocode","C. Flowchart (diagram alir)","D. Rangkaian gerbang logika"]},
+  {no:45, tipe:"PG", case:null, teks:"Cara penulisan algoritma yang menggunakan simbol-simbol gambar seperti oval, persegi panjang, dan belah ketupat adalah ....", opsi:["A. Kalimat deskriptif","B. Flowchart","C. Pseudocode","D. Kode program"]},
+  {no:46, tipe:"PG", case:null, teks:"Simbol belah ketupat (diamond) dalam flowchart biasanya digunakan untuk menunjukkan ....", opsi:["A. Awal atau akhir program","B. Proses perhitungan","C. Pengambilan keputusan/percabangan","D. Input atau output data"]},
+  {no:47, tipe:"PGK", case:null, teks:"Jika A = 7 dan B = 12, tentukan pernyataan yang benar terkait hasil algoritma! (pilih semua yang benar)", opsi:["A. Kondisi A > B bernilai salah","B. Bilangan yang ditampilkan sebagai bilangan terbesar adalah B","C. Bilangan yang ditampilkan sebagai bilangan terbesar adalah A","D. Kondisi A > B bernilai benar","E. Program akan menampilkan kedua bilangan sekaligus"]},
+  {no:48, tipe:"PG", case:null, teks:"Dibandingkan dengan kalimat deskriptif, keunggulan pseudocode dalam menuliskan algoritma adalah ....", opsi:["A. Lebih mudah dipahami orang awam yang belum mengenal pemrograman","B. Strukturnya lebih mendekati struktur bahasa pemrograman sehingga lebih mudah diterjemahkan menjadi kode program","C. Tidak memerlukan logika berpikir yang sistematis","D. Selalu lebih singkat dibandingkan flowchart"]},
+  {no:49, tipe:"PG", case:"Algoritma mencari bilangan terbesar dari tiga bilangan A, B, C dengan percabangan bertingkat.", teks:"Jika A = 5, B = 9, dan C = 7, maka nilai maks yang akan ditampilkan oleh algoritma tersebut adalah ....", opsi:["A. 5","B. 9","C. 7","D. 21"]},
+  {no:50, tipe:"PGK", case:null, teks:"Berdasarkan algoritma percabangan bertingkat untuk tiga bilangan, pilihlah pernyataan yang benar! (pilih semua yang benar)", opsi:["A. Algoritma tersebut menerapkan struktur percabangan bertingkat untuk membandingkan tiga bilangan","B. Variabel \"maks\" berfungsi menyimpan nilai bilangan terbesar sementara selama proses perbandingan","C. Algoritma tersebut hanya dapat digunakan untuk membandingkan dua bilangan","D. Urutan langkah pada algoritma tersebut tidak memengaruhi hasil akhir yang ditampilkan","E. Algoritma tersebut merupakan contoh algoritma yang logis dan sistematis dalam menyelesaikan masalah"]}
+];
+
+// ===================== STATE =====================
+let currentQ = 0;
+let answers = {}; // {1: "B", 4: ["A","B"], ...}
+let timeLeft = 55 * 60; // detik
+let timerInterval = null;
+let tabSwitchCount = 0;
+let examStarted = false;
+let examFinished = false;
+let peserta = { nama: "", nomor: "", kelas: "" };
+
+// ===================== SECURITY =====================
+// Blokir copy-paste & context menu
+document.addEventListener('copy', e => { if (examStarted && !examFinished) e.preventDefault(); });
+document.addEventListener('cut', e => { if (examStarted && !examFinished) e.preventDefault(); });
+document.addEventListener('paste', e => { if (examStarted && !examFinished) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (examStarted && !examFinished) e.preventDefault(); });
+document.addEventListener('selectstart', e => { if (examStarted && !examFinished) e.preventDefault(); });
+
+// Deteksi pindah tab / visibility
+document.addEventListener('visibilitychange', () => {
+  if (examStarted && !examFinished && document.hidden) {
+    tabSwitchCount++;
+    document.getElementById('tabWarning').classList.add('active');
+  }
+});
+
+// Fullscreen
+function enterFullscreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen();
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  else if (el.msRequestFullscreen) el.msRequestFullscreen();
+}
+
+document.getElementById('btnFullscreen').addEventListener('click', () => {
+  enterFullscreen();
+  document.getElementById('fullscreenPrompt').classList.remove('active');
+});
+
+// ===================== TIMER =====================
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  const el = document.getElementById('timer');
+  el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  el.classList.remove('warning','danger');
+  if (timeLeft <= 300) el.classList.add('danger');
+  else if (timeLeft <= 600) el.classList.add('warning');
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      finishExam(true);
+    }
+  }, 1000);
+}
+
+// ===================== RENDER =====================
+function renderQuestion(idx) {
+  const q = SOAL[idx];
+  const area = document.getElementById('questionArea');
+  const isPGK = q.tipe === 'PGK';
+  const ans = answers[q.no];
+
+  let html = `<div class="question ${ans ? 'answered' : ''}" id="q${q.no}">
+    <div class="q-header">
+      <span class="q-num">Soal ${q.no}</span>
+      <span class="q-type ${isPGK ? 'pgk' : ''}">${isPGK ? 'Pilihan Ganda Kompleks' : 'Pilihan Ganda'}</span>
+    </div>`;
+  if (q.case) {
+    html += `<div class="case-box"><em>${q.case}</em></div>`;
+  }
+  html += `<div class="q-text">${q.teks}</div><div class="options">`;
+
+  q.opsi.forEach((opt, i) => {
+    const letter = opt.charAt(0);
+    const checked = isPGK
+      ? (Array.isArray(ans) && ans.includes(letter) ? 'checked' : '')
+      : (ans === letter ? 'checked' : '');
+    const selectedCls = checked ? 'selected' : '';
+    const inputType = isPGK ? 'checkbox' : 'radio';
+    const name = isPGK ? `q${q.no}_${letter}` : `q${q.no}`;
+    html += `<div class="option ${selectedCls}" data-letter="${letter}">
+      <input type="${inputType}" name="${name}" id="opt_${q.no}_${letter}" value="${letter}" ${checked}
+        onchange="selectAnswer(${q.no}, '${letter}', ${isPGK})">
+      <label for="opt_${q.no}_${letter}">${opt}</label>
+    </div>`;
+  });
+  html += `</div></div>`;
+  area.innerHTML = html;
+  updateNav();
+  updateAnsweredCount();
+}
+
+function selectAnswer(no, letter, isPGK) {
+  if (isPGK) {
+    if (!answers[no]) answers[no] = [];
+    const idx = answers[no].indexOf(letter);
+    if (idx === -1) answers[no].push(letter);
+    else answers[no].splice(idx, 1);
+    if (answers[no].length === 0) delete answers[no];
+    else answers[no].sort();
+  } else {
+    answers[no] = letter;
+  }
+  // Update visual
+  const opts = document.querySelectorAll(`#q${no} .option`);
+  opts.forEach(o => {
+    const l = o.dataset.letter;
+    if (isPGK) {
+      o.classList.toggle('selected', answers[no] && answers[no].includes(l));
+    } else {
+      o.classList.toggle('selected', answers[no] === l);
+    }
+  });
+  updateNav();
+  updateAnsweredCount();
+}
+
+function updateNav() {
+  const bar = document.getElementById('navBar');
+  bar.innerHTML = '';
+  for (let i = 0; i < 50; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.textContent = i + 1;
+    if (answers[i+1]) btn.classList.add('answered');
+    if (i === currentQ) btn.classList.add('current');
+    btn.onclick = () => { currentQ = i; renderQuestion(currentQ); };
+    bar.appendChild(btn);
+  }
+}
+
+function updateAnsweredCount() {
+  document.getElementById('answeredCount').textContent = Object.keys(answers).length;
+}
+
+// ===================== SCORING =====================
+function scoreAnswer(no) {
+  const kunci = KUNCI[no];
+  const ans = answers[no];
+  if (!ans) return 0;
+  if (Array.isArray(kunci)) {
+    // PGK: skor 2 jika exact match, 1 jika partial benar tanpa salah, 0 jika ada salah
+    const ansSet = new Set(Array.isArray(ans) ? ans : [ans]);
+    const kunciSet = new Set(kunci);
+    let hasWrong = false;
+    for (const a of ansSet) if (!kunciSet.has(a)) { hasWrong = true; break; }
+    if (hasWrong) return 0;
+    if (ansSet.size === kunciSet.size) return 2;
+    if (ansSet.size > 0) return 1;
+    return 0;
+  } else {
+    return ans === kunci ? 1 : 0;
+  }
+}
+
+function finishExam(auto = false) {
+  if (examFinished) return;
+  examFinished = true;
+  clearInterval(timerInterval);
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+
+  let totalScore = 0;
+  const detail = [];
+  for (let i = 1; i <= 50; i++) {
+    const s = scoreAnswer(i);
+    totalScore += s;
+    const kunci = KUNCI[i];
+    const ans = answers[i];
+    detail.push({
+      no: i,
+      tipe: PGK.has(i) ? 'PGK' : 'PG',
+      jawaban: Array.isArray(ans) ? ans.join(', ') : (ans || '—'),
+      kunci: Array.isArray(kunci) ? kunci.join(', ') : kunci,
+      skor: s
+    });
+  }
+
+  const nilai = Math.round((totalScore / 62) * 1000) / 10; // 1 desimal
+  const tuntas = nilai >= 70 ? 'Tuntas' : 'Belum Tuntas'; // KKTP default 70, sesuaikan sekolah
+
+  document.getElementById('examScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  document.getElementById('nilaiAkhir').textContent = nilai;
+  document.getElementById('skorPerolehan').textContent = totalScore;
+  document.getElementById('statusTuntas').textContent = tuntas;
+  document.getElementById('statusTuntas').style.color = tuntas === 'Tuntas' ? 'var(--success)' : 'var(--danger)';
+  document.getElementById('infoPeserta').innerHTML =
+    `${peserta.nama} &nbsp;|&nbsp; No. ${peserta.nomor} &nbsp;|&nbsp; Kelas ${peserta.kelas}<br>
+     Waktu tersisa: ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} &nbsp;|&nbsp; Pindah tab: ${tabSwitchCount}x`;
+
+  const tbody = document.querySelector('#tabelRekap tbody');
+  tbody.innerHTML = detail.map(d => `
+    <tr>
+      <td>${d.no}</td>
+      <td>${d.tipe}</td>
+      <td>${d.jawaban}</td>
+      <td>${d.kunci}</td>
+      <td class="${d.skor > 0 ? 'benar' : 'salah'}">${d.skor}</td>
+    </tr>`).join('');
+
+  // Simpan untuk export
+  window.__hasil = { peserta, totalScore, nilai, tuntas, detail, tabSwitchCount, timeLeft };
+
+  // Tampilkan tombol kirim Google Sheet jika URL sudah dikonfigurasi
+  const btnKirim = document.getElementById('btnKirimSheet');
+  if (APPS_SCRIPT_URL && APPS_SCRIPT_URL.trim() !== '') {
+    btnKirim.style.display = 'inline-block';
+    // Kirim otomatis saat selesai
+    kirimKeGoogleSheet(window.__hasil, true);
+  } else {
+    btnKirim.style.display = 'none';
+    document.getElementById('statusKirim').textContent =
+      'Integrasi Google Sheet belum dikonfigurasi. Gunakan tombol Unduh Excel atau hubungi guru.';
+  }
+}
+
+// ===================== KIRIM KE GOOGLE SHEET (Apps Script) =====================
+async function kirimKeGoogleSheet(hasil, otomatis = false) {
+  const statusEl = document.getElementById('statusKirim');
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.trim() === '') {
+    statusEl.innerHTML = '<span style="color:var(--warning);">URL Apps Script belum diatur.</span>';
+    return;
+  }
+  statusEl.innerHTML = otomatis
+    ? '☁️ Mengirim hasil ke Google Sheet...'
+    : '☁️ Mengirim ulang ke Google Sheet...';
+
+  try {
+    const payload = {
+      peserta: hasil.peserta,
+      totalScore: hasil.totalScore,
+      nilai: hasil.nilai,
+      tuntas: hasil.tuntas,
+      tabSwitchCount: hasil.tabSwitchCount,
+      timeLeft: hasil.timeLeft,
+      detail: hasil.detail
+    };
+
+    // Mode no-cors agar tidak kena CORS (Apps Script web app)
+    // Response tidak bisa dibaca, tapi data tetap terkirim
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
+
+    statusEl.innerHTML = '<span style="color:var(--success); font-weight:600;">✅ Hasil berhasil dikirim ke Google Sheet.</span>';
+  } catch (err) {
+    statusEl.innerHTML = '<span style="color:var(--danger);">❌ Gagal mengirim. Coba lagi atau unduh Excel manual.</span>';
+    console.error('Kirim ke Sheet gagal:', err);
+  }
+}
+
+document.getElementById('btnKirimSheet').addEventListener('click', () => {
+  if (window.__hasil) kirimKeGoogleSheet(window.__hasil, false);
+});
+
+// ===================== EXPORT EXCEL =====================
+document.getElementById('btnUnduhExcel').addEventListener('click', () => {
+  const h = window.__hasil;
+  if (!h) return;
+
+  const rows = [
+    ['HASIL ASESMEN SUMATIF LINGKUP MATERI - INFORMATIKA KELAS IX'],
+    ['Materi: Struktur Data, Gerbang Logika, Algoritma, dan Pseudocode'],
+    [],
+    ['Nama', h.peserta.nama],
+    ['Nomor Peserta', h.peserta.nomor],
+    ['Kelas', h.peserta.kelas],
+    ['Skor Perolehan', h.totalScore],
+    ['Skor Maksimal', 62],
+    ['Nilai Akhir', h.nilai],
+    ['Status', h.tuntas],
+    ['Jumlah Pindah Tab', h.tabSwitchCount],
+    ['Waktu Tersisa (detik)', h.timeLeft],
+    [],
+    ['No', 'Tipe', 'Jawaban Peserta', 'Kunci Jawaban', 'Skor']
+  ];
+  h.detail.forEach(d => {
+    rows.push([d.no, d.tipe, d.jawaban, d.kunci, d.skor]);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:8},{wch:8},{wch:30},{wch:25},{wch:8}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Hasil Asesmen');
+  const filename = `Hasil_${h.peserta.nama.replace(/\s+/g,'_')}_${h.peserta.kelas}.xlsx`;
+  XLSX.writeFile(wb, filename);
+});
+
+// ===================== EVENT HANDLERS =====================
+document.getElementById('btnMulai').addEventListener('click', () => {
+  const nama = document.getElementById('nama').value.trim();
+  const nomor = document.getElementById('nomor').value.trim();
+  const kelas = document.getElementById('kelas').value.trim();
+  if (!nama || !nomor || !kelas) {
+    alert('Mohon lengkapi Nama, Nomor Peserta, dan Kelas terlebih dahulu.');
+    return;
+  }
+  peserta = { nama, nomor, kelas };
+  document.getElementById('displayNama').textContent = nama;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('examScreen').classList.remove('hidden');
+  document.getElementById('fullscreenPrompt').classList.add('active');
+  examStarted = true;
+  startTimer();
+  renderQuestion(0);
+});
+
+document.getElementById('btnSelesai').addEventListener('click', () => {
+  const belum = 50 - Object.keys(answers).length;
+  const msg = belum > 0
+    ? `Masih ada ${belum} soal yang belum dijawab. Yakin ingin menyelesaikan asesmen?`
+    : 'Yakin ingin menyelesaikan dan mengirim jawaban?';
+  if (confirm(msg)) finishExam(false);
+});
+
+document.getElementById('btnPrev').addEventListener('click', () => {
+  if (currentQ > 0) { currentQ--; renderQuestion(currentQ); }
+});
+document.getElementById('btnNext').addEventListener('click', () => {
+  if (currentQ < 49) { currentQ++; renderQuestion(currentQ); }
+});
+
+// Prevent accidental leave
+window.addEventListener('beforeunload', e => {
+  if (examStarted && !examFinished) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+</script>
+</body>
+</html>
